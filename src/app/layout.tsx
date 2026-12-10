@@ -93,6 +93,12 @@ export default function RootLayout({
         {/* PWA Manifest لإدارة وتوجيه المحل */}
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#2196F3" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="apple-mobile-web-app-title" content="إدارة المحل" />
+        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+        <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
 
         {/* Google Search Console Verification */}
         <meta name="google-site-verification" content="iDfGIkUmx5IS34mZFNLeinnk6AmyjZnXJzwumZGo5sU" />
