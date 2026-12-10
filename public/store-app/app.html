@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2196F3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="إدارة وتوجيه المحل">
+<title>إدارة وتوجيه المحل</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=1.2.0">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div class="browser-header">
+  <div class="browser-title">إدارة وتوجيه المحل — تطبيق إدارة المحلات</div>
+  <div class="browser-hint">يعمل بدون إنترنت — قابل للتثبيت على الموبايل</div>
+  <div class="browser-actions">
+    <button class="install-btn" id="pwaInstallBtn" onclick="downloadApp()" style="display:none">
+      ⬇️ تثبيت التطبيق
+    </button>
+    <a class="install-btn apk-btn" href="mokhazny-source.zip" download>
+      📱 تحميل كود APK (Flutter)
+    </a>
+    <a class="install-btn apk-btn" href="APK_BUILD_INSTRUCTIONS.txt" download>
+      📋 تعليمات بناء APK
+    </a>
+  </div>
+</div>
+
+<div class="phone-frame">
+  <div class="phone-screen">
+    <div class="status-bar">
+      <span class="status-time" id="statusTime">9:41</span>
+      <span class="status-icons"><span>📶</span><span>📶</span><span>🔋 87%</span></span>
+    </div>
+
+    <!-- ===== زرار الرجوع للخلف ===== -->
+    <button id="backBtn" class="back-btn hidden" onclick="goBack()" title="رجوع">→</button>
+
+    <!-- ===== شاشة تسجيل الدخول ===== -->
+    <div class="screen hidden" id="screen-auth">
+      <div class="auth-container">
+        <div class="auth-logo">🏪</div>
+        <div class="auth-title">إدارة وتوجيه المحل</div>
+        <div class="auth-subtitle">سجّل دخولك للبدء</div>
+        <div class="auth-tabs">
+          <button id="tab-login" class="auth-tab active" type="button" onclick="switchAuthTab('login')">تسجيل دخول</button>
+          <button id="tab-register" class="auth-tab" type="button" onclick="switchAuthTab('register')">حساب جديد</button>
+        </div>
+        <div class="auth-form" id="authLoginForm">
+          <input type="email" id="loginEmail" class="auth-input" placeholder="البريد الإلكتروني" onkeypress="if(event.key==='Enter')document.getElementById('loginPassword').focus()">
+          <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة السر" onkeypress="if(event.key==='Enter')doLogin()">
+          <button class="auth-btn" onclick="doLogin()">دخول</button>
+          <div class="or-divider">— أو —</div>
+          <div id="googleBtn" class="google-btn-wrap"></div>
+        </div>
+        <div class="auth-form hidden" id="authRegisterForm">
+          <div class="image-upload-wrap" style="justify-content:center;margin-bottom:16px">
+            <div class="image-preview image-preview-circle" id="authImagePlaceholder" onclick="document.getElementById('authImageInput').click()">
+              <span class="image-placeholder">📷</span>
+            </div>
+            <img id="authImagePreview" class="image-preview-circle-img" style="display:none">
+          </div>
+          <input type="file" id="authImageInput" accept="image/*" style="display:none" onchange="handleAuthImageUpload(event)">
+          <input type="text" id="regName" class="auth-input" placeholder="الاسم" onkeypress="if(event.key==='Enter')document.getElementById('regEmail').focus()">
+          <input type="email" id="regEmail" class="auth-input" placeholder="البريد الإلكتروني" onkeypress="if(event.key==='Enter')document.getElementById('regPassword').focus()">
+          <input type="password" id="regPassword" class="auth-input" placeholder="كلمة السر" onkeypress="if(event.key==='Enter')document.getElementById('regPhone').focus()">
+          <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف" onkeypress="if(event.key==='Enter')doRegister()">
+          <button class="auth-btn" onclick="doRegister()">إنشاء الحساب</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== شاشة إعداد المحل ===== -->
+    <div class="screen hidden" id="screen-setup">
+      <div class="auth-container">
+        <div class="auth-logo">⚙️</div>
+        <div class="auth-title">إعداد المحل</div>
+        <div class="auth-subtitle">أدخل بيانات محلك للبدء</div>
+        <div class="auth-form">
+          <div class="image-upload-wrap" style="justify-content:center;margin-bottom:16px">
+            <div class="image-preview image-preview-circle" id="setupImagePlaceholder" onclick="document.getElementById('setupImageInput').click()">
+              <span class="image-placeholder">🏪</span>
+            </div>
+            <img id="setupImagePreview" class="image-preview-circle-img" style="display:none">
+          </div>
+          <input type="file" id="setupImageInput" accept="image/*" style="display:none" onchange="handleSetupImageUpload(event)">
+          <input type="text" id="setupStoreName" class="auth-input" placeholder="اسم المحل" onkeypress="if(event.key==='Enter')document.getElementById('setupBusinessType').focus()">
+          <select id="setupBusinessType" class="auth-input">
+            <option value="">اختر نوع التجارة</option>
+            <option>مواد منظفات ومطهرات</option>
+            <option>بقالة وسوبر ماركت</option>
+            <option>ملابس وغيرات</option>
+            <option>أدوات منزلية</option>
+            <option>موبايلات وإكسسوارات</option>
+            <option>عطارة</option>
+            <option>أخرى</option>
+          </select>
+          <select id="setupCurrency" class="auth-input">
+            <option value="ج.م">جنيه مصري (ج.م)</option>
+            <option value="ر.س">ريال سعودي (ر.س)</option>
+            <option value="د.إ">درهم إماراتي (د.إ)</option>
+            <option value="ج.أ">دينار جزائري (ج.أ)</option>
+            <option value="د.ك">دينار كويتي (د.ك)</option>
+          </select>
+          <button class="auth-btn" onclick="completeSetup()">حفظ والبدء</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== شاشة Landing للموبايل ===== -->
+    <div class="screen hidden" id="screen-landing">
+      <div class="landing-container">
+        <img id="landingStoreImg" class="landing-logo" style="display:none">
+        <div class="landing-logo landing-logo-emoji" id="landingLogoEmoji">🏪</div>
+        <div class="landing-title" id="landingStoreName">إدارة وتوجيه المحل</div>
+        <div class="landing-subtitle">تطبيق إدارة المحلات — مخزون، مبيعات، حسابات، موردين</div>
+        <div class="landing-actions">
+          <button class="landing-btn landing-download" onclick="downloadApp()">
+            <span style="font-size:28px">⬇️</span>
+            <span>تحميل التطبيق على الموبايل</span>
+          </button>
+          <button class="landing-btn landing-open" onclick="enterApp()">
+            <span style="font-size:24px">▶️</span>
+            <span>فتح التطبيق الآن</span>
+          </button>
+        </div>
+        <div class="landing-features">
+          <div class="landing-feature">📦 إدارة المخزون</div>
+          <div class="landing-feature">🛒 تسجيل المبيعات</div>
+          <div class="landing-feature">💼 الحسابات اليومية</div>
+          <div class="landing-feature">👥 الموردون والديون</div>
+          <div class="landing-feature">📊 التقارير</div>
+          <div class="landing-feature">🔒 يعمل بدون إنترنت</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== شاشة قفل PIN ===== -->
+    <div class="screen hidden" id="screen-pin">
+      <div class="pin-container">
+        <div class="pin-icon">🔒</div>
+        <div class="pin-title">إدارة وتوجيه المحل</div>
+        <div class="pin-subtitle">أدخل الرقم السري</div>
+        <div class="pin-dots" id="pinDots">
+          <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+        </div>
+        <div class="pin-keypad" id="pinKeypad"></div>
+        <div class="pin-hint" id="pinHint">الرقم الافتراضي: 1234</div>
+      </div>
+    </div>
+
+    <div class="app-content">
+
+      <!-- ===== الرئيسية ===== -->
+      <div class="screen" id="screen-dashboard">
+        <div class="appbar">
+          <div class="appbar-title">إدارة وتوجيه المحل</div>
+          <div class="appbar-actions">
+            <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي" id="themeBtn">🌙</button>
+            <button class="icon-btn" onclick="showScreen('reports')" title="التقارير">📊</button>
+            <button class="icon-btn" onclick="showScreen('suppliers')" title="الموردون">👥</button>
+          </div>
+        </div>
+        <div class="screen-body">
+          <div class="section-title">إحصائيات سريعة</div>
+          <div class="stats-grid" id="statsGrid"></div>
+          <div class="net-card" id="netCard">
+            <div><div class="net-label">صافي الدرج اليوم</div><div class="net-value" id="netValue">0 ج.م</div></div>
+            <div class="net-icon">💰</div>
+          </div>
+          <div class="section-title">روابط سريعة</div>
+          <div class="quick-links">
+            <button class="quick-link sale-link" onclick="openNewSale()"><span>🛒</span>بيع جديد</button>
+            <button class="quick-link" onclick="showScreen('sales')"><span>💰</span>المبيعات</button>
+            <button class="quick-link" onclick="showScreen('purchases')"><span>📥</span>المشتريات</button>
+            <button class="quick-link" onclick="showScreen('suppliers')"><span>👥</span>الموردون</button>
+            <button class="quick-link" onclick="showScreen('reports')"><span>📊</span>التقارير</button>
+            <button class="quick-link" onclick="showScreen('movements')"><span>📜</span>الحركات</button>
+            <button class="quick-link" onclick="showScreen('settings')"><span>⚙️</span>الإعدادات</button>
+            <button class="quick-link" onclick="lockApp()"><span>🔒</span>قفل</button>
+            <button class="quick-link" onclick="toggleTheme()"><span>🌙</span>الوضع</button>
+          </div>
+          <div class="section-title">تنبيهات الأصناف</div>
+          <div id="alertsSection"></div>
+          <div class="section-title">ملخص الأداء</div>
+          <div class="period-chips">
+            <button class="chip active" onclick="setPeriod('day', this)">اليوم</button>
+            <button class="chip" onclick="setPeriod('week', this)">الأسبوع</button>
+            <button class="chip" onclick="setPeriod('month', this)">الشهر</button>
+          </div>
+          <div class="summary-card" id="summaryCard"></div>
+          <div class="section-title">حركة الأصناف</div>
+          <div class="period-chips">
+            <button class="chip active" onclick="setMovement('active', this)">الأكثر حركة</button>
+            <button class="chip" onclick="setMovement('idle', this)">الراكدة</button>
+          </div>
+          <div id="movementSection"></div>
+        </div>
+      </div>
+
+      <!-- ===== المخزن ===== -->
+      <div class="screen hidden" id="screen-inventory">
+        <div class="appbar">
+          <div class="appbar-title">المخزن</div>
+          <div class="appbar-actions">
+            <button class="icon-btn" onclick="toggleTheme()" title="الوضع الليلي">🌙</button>
+          </div>
+        </div>
+        <div class="screen-body">
+          <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="بحث باسم الصنف..." oninput="renderInventory()">
+          </div>
+          <div class="filter-chips" id="filterChips"></div>
+          <div class="filter-chips" id="categoryChips"></div>
+          <div class="sort-row">
+            <span class="sort-label">ترتيب:</span>
+            <select id="sortSelect" onchange="renderInventory()">
+              <option value="name">الاسم (أبجدي)</option>
+              <option value="balance-desc">الأكثر رصيداً</option>
+              <option value="balance-asc">الأقل رصيداً</option>
+              <option value="movement">الأكثر حركة</option>
+              <option value="recent">آخر حركة</option>
+            </select>
+          </div>
+          <div id="inventoryList"></div>
+        </div>
+        <button class="fab" onclick="openAddItem()" title="إضافة صنف">+</button>
+      </div>
+
+      <!-- ===== المطلوب ===== -->
+      <div class="screen hidden" id="screen-restock">
+        <div class="appbar">
+          <div class="appbar-title">كشف المطلوب</div>
+        </div>
+        <div class="screen-body">
+          <div class="restock-header">
+            <div class="restock-store" id="restockStoreName">🏪 </div>
+            <div class="restock-date" id="restockDate"></div>
+            <div class="restock-hint">الأصناف التالية وصلت للحد الأدنى. عدّل الكميات ثم شارك الكشف.</div>
+          </div>
+          <div id="restockList"></div>
+        </div>
+        <div class="bottom-action-bar">
+          <button class="whatsapp-btn" onclick="sendWhatsApp()">📱 إرسال كشف المطلوب عبر واتساب</button>
+        </div>
+      </div>
+
+      <!-- ===== المبيعات ===== -->
+      <div class="screen hidden" id="screen-sales">
+        <div class="appbar">
+          <div class="appbar-title">المبيعات اليومية</div>
+          <div class="appbar-actions">
+            <button class="icon-btn" onclick="toggleTheme()">🌙</button>
+          </div>
+        </div>
+        <div class="screen-body">
+          <div class="sales-summary" id="salesSummary"></div>
+          <div class="section-title">مبيعات اليوم (<span id="salesCount">0</span>)</div>
+          <div id="salesList"></div>
+        </div>
+        <button class="fab sale-fab" onclick="openNewSale()" title="بيع جديد">🛒</button>
+      </div>
+
+      <!-- ===== الحسابات ===== -->
+      <div class="screen hidden" id="screen-accounts">
+        <div class="appbar"><div class="appbar-title">الحسابات اليومية</div></div>
+        <div class="screen-body">
+          <div class="accounts-tabs">
+            <button class="tab-btn active" onclick="setAccountsTab('today', this)">حساب اليوم</button>
+            <button class="tab-btn" onclick="setAccountsTab('history', this)">السجل</button>
+          </div>
+          <div id="accountsToday">
+            <div class="date-row">📅 <span id="todayDate"></span></div>
+            <div class="accounts-summary" id="accountsSummary"></div>
+            <div class="info-note"><span>ℹ️</span> صافي الدرج ليس ربحاً صافياً. يجب خصم تكلفة البضاعة المباعة.</div>
+            <div class="action-buttons">
+              <button class="btn-revenue" onclick="addRevenue()">+ إيراد</button>
+              <button class="btn-expense" onclick="addExpense()">- مصروف</button>
+            </div>
+            <div class="section-title">الإيرادات</div>
+            <div id="revenuesList"></div>
+            <div class="section-title">المصروفات</div>
+            <div id="expensesList"></div>
+          </div>
+          <div id="accountsHistory" class="hidden">
+            <div id="historyList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== الموردون ===== -->
+      <div class="screen hidden" id="screen-suppliers">
+        <div class="appbar"><div class="appbar-title">الموردون</div></div>
+        <div class="screen-body">
+          <div class="debt-summary" id="debtSummary"></div>
+          <div id="suppliersList"></div>
+        </div>
+        <button class="fab" onclick="openAddSupplier()" title="إضافة مورد">+</button>
+      </div>
+
+      <!-- ===== المشتريات ===== -->
+      <div class="screen hidden" id="screen-purchases">
+        <div class="appbar"><div class="appbar-title">المشتريات والوارد</div></div>
+        <div class="screen-body">
+          <div id="purchasesList"></div>
+        </div>
+        <button class="fab" onclick="openAddPurchase()" title="فاتورة شراء جديدة">+</button>
+      </div>
+
+      <!-- ===== التقارير ===== -->
+      <div class="screen hidden" id="screen-reports">
+        <div class="appbar"><div class="appbar-title">التقارير والتحليلات</div></div>
+        <div class="screen-body">
+          <div class="period-chips">
+            <button class="chip active" onclick="setReportPeriod('week', this)">الأسبوع</button>
+            <button class="chip" onclick="setReportPeriod('month', this)">الشهر</button>
+            <button class="chip" onclick="setReportPeriod('all', this)">الكل</button>
+          </div>
+          <div class="section-title">إيرادات vs مصروفات (آخر 7 أيام)</div>
+          <div class="chart-container" id="chartContainer"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--revenue)"></span>إيرادات</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--expense)"></span>مصروفات</span>
+          </div>
+          <div class="section-title">ملخص المخزون</div>
+          <div class="stats-grid" id="reportStatsGrid"></div>
+          <div class="section-title">أكثر 10 أصناف حركة</div>
+          <div id="topMovingReport"></div>
+          <div class="section-title">الأصناف الراكدة (30+ يوم)</div>
+          <div id="idleReport"></div>
+          <div class="section-title">تصدير</div>
+          <div class="export-grid">
+            <button class="export-btn" onclick="exportCSV('items')">📦 تصدير الأصناف CSV</button>
+            <button class="export-btn" onclick="exportCSV('movements')">📜 تصدير الحركات CSV</button>
+            <button class="export-btn" onclick="exportCSV('accounts')">💼 تصدير الحسابات CSV</button>
+            <button class="export-btn" onclick="exportCSV('suppliers')">👥 تصدير الموردين CSV</button>
+            <button class="export-btn" onclick="exportJSON()">💾 نسخة احتياطية JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== سجل الحركة ===== -->
+      <div class="screen hidden" id="screen-movements">
+        <div class="appbar">
+          <button class="icon-btn" onclick="goBack()">←</button>
+          <div class="appbar-title">سجل حركة المخزون</div>
+        </div>
+        <div class="screen-body">
+          <div class="filter-chips">
+            <button class="chip active" onclick="setMovementFilter('all', this)">الكل</button>
+            <button class="chip" onclick="setMovementFilter('addition', this)">إضافة</button>
+            <button class="chip" onclick="setMovementFilter('withdrawal', this)">سحب</button>
+            <button class="chip" onclick="setMovementFilter('purchase', this)">وارد</button>
+            <button class="chip" onclick="setMovementFilter('stocktaking', this)">جرد</button>
+          </div>
+          <div id="movementsLogList"></div>
+        </div>
+      </div>
+
+      <!-- ===== تفاصيل الصنف ===== -->
+      <div class="screen hidden" id="screen-itemdetail">
+        <div class="appbar">
+          <button class="icon-btn" onclick="goBack()">←</button>
+          <div class="appbar-title">تفاصيل الصنف</div>
+          <div class="appbar-actions">
+            <button class="icon-btn" onclick="openEditItem(currentDetailItemId)">✎</button>
+          </div>
+        </div>
+        <div class="screen-body" id="itemDetailBody"></div>
+      </div>
+
+      <!-- ===== الإعدادات ===== -->
+      <div class="screen hidden" id="screen-settings">
+        <div class="appbar">
+          <button class="icon-btn" onclick="goBack()">←</button>
+          <div class="appbar-title">الإعدادات</div>
+        </div>
+        <div class="screen-body">
+          <div class="settings-card">
+            <div class="settings-section-title">🏪 بيانات المحل</div>
+            <div class="settings-row"><span>اسم المحل</span><input id="setStoreName" value="" onchange="saveStoreSettings()"></div>
+            <div class="settings-row"><span>رقم الهاتف</span><input id="setStorePhone" value="01000000000"></div>
+            <div class="settings-row"><span>نوع التجارة</span>
+              <select id="setBusinessType" onchange="saveStoreSettings()">
+                <option value="">اختر نوع التجارة</option>
+                <option>مواد منظفات ومطهرات</option>
+                <option>بقالة وسوبر ماركت</option>
+                <option>ملابس وغيرات</option>
+                <option>أدوات منزلية</option>
+                <option>موبايلات وإكسسوارات</option>
+                <option>عطارة</option>
+                <option>أخرى</option>
+              </select>
+            </div>
+            <div class="settings-row"><span>العملة</span><select id="setCurrency" onchange="saveStoreSettings()"><option>ج.م</option><option>ر.س</option><option>د.إ</option><option>ج.أ</option><option>د.ك</option></select></div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-section-title">🎨 المظهر</div>
+            <div class="settings-row"><span>الوضع الليلي</span><label class="switch"><input type="checkbox" id="darkModeToggle" onchange="toggleTheme()"><span class="slider"></span></label></div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-section-title">🔒 الحماية</div>
+            <div class="settings-row"><span>تفعيل PIN</span><label class="switch"><input type="checkbox" id="pinToggle" onchange="togglePinLock()"><span class="slider"></span></label></div>
+            <div class="settings-row"><span>تغيير PIN</span><button class="small-btn" onclick="changePin()">تغيير</button></div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-section-title">👤 الحساب</div>
+            <button class="settings-action-btn" onclick="logout()">🚪 تسجيل الخروج</button>
+          </div>
+          <div class="settings-card">
+            <div class="settings-section-title">💾 النسخ الاحتياطي والتصدير</div>
+            <button class="settings-action-btn" onclick="exportJSON()">إنشاء نسخة احتياطية JSON</button>
+            <button class="settings-action-btn" onclick="importJSON()">استعادة نسخة احتياطية</button>
+            <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="handleImportFile(event)">
+            <button class="settings-action-btn" onclick="exportCSV('items')">تصدير الأصناف CSV</button>
+            <button class="settings-action-btn" onclick="exportCSV('accounts')">تصدير الحسابات CSV</button>
+            <button class="settings-action-btn" onclick="exportCSV('movements')">تصدير الحركات CSV</button>
+            <button class="settings-action-btn" onclick="exportCSV('suppliers')">تصدير الموردين CSV</button>
+          </div>
+          <div class="settings-card">
+            <div class="settings-section-title">ℹ️ معلومات التطبيق</div>
+            <div class="settings-row"><span>الاسم</span><span>إدارة وتوجيه المحل</span></div>
+            <div class="settings-row"><span>الإصدار</span><span>1.2.0</span></div>
+            <div class="settings-row"><span>قاعدة البيانات</span><span>SQLite v1</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-screen="dashboard" onclick="showScreen('dashboard')">
+        <span class="nav-icon">🏠</span><span class="nav-label">الرئيسية</span>
+      </button>
+      <button class="nav-item" data-screen="inventory" onclick="showScreen('inventory')">
+        <span class="nav-icon">📦</span><span class="nav-label">المخزن</span>
+      </button>
+      <button class="nav-item" data-screen="restock" onclick="showScreen('restock')">
+        <span class="nav-icon">🛒</span><span class="nav-label">المطلوب</span>
+      </button>
+      <button class="nav-item" data-screen="accounts" onclick="showScreen('accounts')">
+        <span class="nav-icon">💼</span><span class="nav-label">الحسابات</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal الحسابات -->
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <input type="number" id="modalAmount" placeholder="المبلغ" class="modal-input">
+    <input type="text" id="modalDesc" placeholder="الوصف (اختياري)" class="modal-input">
+    <div id="modalCategoryWrap" class="hidden">
+      <select id="modalCategory" class="modal-input">
+        <option value="purchase">شراء بضاعة</option>
+        <option value="utilities">كهرباء ومياه</option>
+        <option value="rent">إيجار</option>
+        <option value="wages">أجور</option>
+        <option value="transport">نقل ومواصلات</option>
+        <option value="other">مصروفات أخرى</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal()">إلغاء</button>
+      <button class="modal-confirm" onclick="confirmModal()">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal الصنف -->
+<div class="modal-overlay hidden" id="itemModalOverlay">
+  <div class="modal modal-wide">
+    <div class="modal-title" id="itemModalTitle">إضافة صنف جديد</div>
+    <div class="form-field">
+      <label>صورة الصنف</label>
+      <div class="image-upload-wrap">
+        <div class="image-preview" id="imagePreview">
+          <img id="itemImageImg" src="" style="display:none">
+          <span id="itemImagePlaceholder" class="image-placeholder">🧴</span>
+        </div>
+        <div class="image-upload-btns">
+          <button type="button" class="upload-btn" onclick="document.getElementById('itemImageInput').click()">📷 رفع صورة</button>
+          <button type="button" class="upload-btn remove-btn" onclick="removeItemImage()" id="removeImageBtn" style="display:none">🗑️ حذف الصورة</button>
+        </div>
+        <input type="file" id="itemImageInput" accept="image/*" style="display:none" onchange="handleItemImageUpload(event)">
+      </div>
+      <div style="font-size:10px;color:var(--text-hint);margin-top:4px">أو اختر أيقونة:</div>
+      <div class="emoji-picker" id="emojiPicker"></div>
+    </div>
+    <div class="form-field">
+      <label>اسم الصنف *</label>
+      <input type="text" id="itemName" class="modal-input" placeholder="مثال: كلور 1 لتر">
+    </div>
+    <div class="form-row">
+      <div class="form-field"><label>التصنيف</label>
+        <select id="itemCategory" class="modal-input"></select>
+      </div>
+      <div class="form-field"><label>الوحدة</label>
+        <select id="itemUnit" class="modal-input">
+          <option>قطعة</option><option>كرتونة</option><option>جركن</option>
+          <option>برميل</option><option>شيكارة</option><option>لتر</option>
+          <option>كيلو</option><option>عبوة</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-field"><label>الرصيد</label><input type="number" id="itemBalance" class="modal-input" value="0"></div>
+      <div class="form-field"><label>الحد الأدنى</label><input type="number" id="itemMin" class="modal-input" value="2"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-field"><label>الكمية المستهدفة</label><input type="number" id="itemTarget" class="modal-input" value="10"></div>
+      <div class="form-field"><label>سعر التكلفة (ج.م)</label><input type="number" id="itemCost" class="modal-input" value="0"></div>
+    </div>
+    <div class="form-field"><label>الحالة</label>
+      <select id="itemStatus" class="modal-input"><option value="active">شغال</option><option value="stopped">متوقف</option></select>
+    </div>
+    <div class="form-field"><label>ملاحظات</label><input type="text" id="itemNotes" class="modal-input"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeItemModal()">إلغاء</button>
+      <button class="modal-confirm" onclick="saveItemFromModal()">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal المورد -->
+<div class="modal-overlay hidden" id="supplierModalOverlay">
+  <div class="modal modal-wide">
+    <div class="modal-title" id="supplierModalTitle">إضافة مورد</div>
+    <div class="form-field"><label>الاسم *</label><input type="text" id="supplierName" class="modal-input"></div>
+    <div class="form-field"><label>الهاتف</label><input type="text" id="supplierPhone" class="modal-input"></div>
+    <div class="form-field"><label>العنوان</label><input type="text" id="supplierAddress" class="modal-input"></div>
+    <div class="form-field"><label>ملاحظات</label><input type="text" id="supplierNotes" class="modal-input"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeSupplierModal()">إلغاء</button>
+      <button class="modal-confirm" onclick="saveSupplierFromModal()">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal دفعة مورد -->
+<div class="modal-overlay hidden" id="paymentModalOverlay">
+  <div class="modal">
+    <div class="modal-title">تسجيل دفعة</div>
+    <div id="paymentSupplierName" style="font-weight:700;margin-bottom:12px"></div>
+    <div class="form-field"><label>المبلغ *</label><input type="number" id="paymentAmount" class="modal-input"></div>
+    <div class="form-field"><label>ملاحظات</label><input type="text" id="paymentNotes" class="modal-input"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closePaymentModal()">إلغاء</button>
+      <button class="modal-confirm" onclick="confirmPayment()">تأكيد الدفعة</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal دين مورد -->
+<div class="modal-overlay hidden" id="debtModalOverlay">
+  <div class="modal">
+    <div class="modal-title">إضافة دين</div>
+    <div id="debtSupplierName" style="font-weight:700;margin-bottom:12px"></div>
+    <div class="form-field"><label>المبلغ *</label><input type="number" id="debtAmount" class="modal-input"></div>
+    <div class="form-field"><label>ملاحظات</label><input type="text" id="debtNotes" class="modal-input"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeDebtModal()">إلغاء</button>
+      <button class="modal-confirm" onclick="confirmDebt()">تأكيد</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal فاتورة شراء -->
+<div class="modal-overlay hidden" id="purchaseModalOverlay">
+  <div class="modal modal-wide">
+    <div class="modal-title">فاتورة شراء جديدة</div>
+    <div class="form-field"><label>المورد</label>
+      <select id="purchaseSupplier" class="modal-input"></select>
+    </div>
+    <div id="purchaseLinesContainer"></div>
+    <button class="add-line-btn" onclick="addPurchaseLine()">+ إضافة صنف للفاتورة</button>
+    <div class="purchase-totals">
+      <div class="summary-row"><span>الإجمالي</span><span class="value" id="purchaseTotal">0 ج.م</span></div>
+    </div>
+    <div class="form-field"><label>المدفوع</label><input type="number" id="purchasePaid" class="modal-input" value="0" oninput="updatePurchaseRemaining()"></div>
+    <div class="summary-row"><span>المتبقي للمورد</span><span class="value" id="purchaseRemaining" style="color:var(--expense)">0 ج.م</span></div>
+    <div class="form-field"><label>ملاحظات</label><input type="text" id="purchaseNotes" class="modal-input"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closePurchaseModal()">إلغاء</button>
+      <button class="modal-confirm" onclick="savePurchase()">حفظ الفاتورة</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal تسوية جرد -->
+<div class="modal-overlay hidden" id="stocktakeModalOverlay">
+  <div class="modal">
+    <div class="modal-title" id="stocktakeTitle">تسوية جرد</div>
+    <div id="stocktakeInfo" style="font-size:13px;color:var(--text-secondary);margin-bottom:12px"></div>
+    <div class="form-field"><label>الرصيد الفعلي الجديد *</label><input type="number" id="stocktakeQty" class="modal-input"></div>
+    <div class="form-field"><label>السبب</label><input type="text" id="stocktakeReason" class="modal-input" placeholder="هالك، نقص، خطأ..."></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeStocktakeModal()">إلغاء</button>
+      <button class="modal-confirm" onclick="confirmStocktake()">تأكيد التسوية</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal بيع جديد -->
+<div class="modal-overlay hidden" id="saleModalOverlay">
+  <div class="modal modal-wide">
+    <div class="modal-title">🛒 بيع جديد</div>
+    <div class="form-field"><label>الصنف *</label>
+      <select id="saleItem" class="modal-input" onchange="onSaleItemChange()"></select>
+    </div>
+    <div id="saleItemInfo" class="sale-item-info"></div>
+    <div class="form-row">
+      <div class="form-field"><label>الكمية *</label><input type="number" id="saleQty" class="modal-input" value="1" min="1" oninput="calcSaleTotal()"></div>
+      <div class="form-field"><label>سعر البيع للوحدة *</label><input type="number" id="salePrice" class="modal-input" value="0" min="0" oninput="calcSaleTotal()"></div>
+    </div>
+    <div class="sale-total-row">
+      <span>الإجمالي:</span>
+      <span class="sale-total-value" id="saleTotal">0 ج.م</span>
+    </div>
+    <div class="sale-total-row">
+      <span>الربح المتوقع:</span>
+      <span class="sale-profit-value" id="saleProfit">0 ج.م</span>
+    </div>
+    <div class="form-row">
+      <div class="form-field"><label>نوع الدفع</label>
+        <select id="salePaymentType" class="modal-input"><option value="cash">نقدي</option><option value="credit">آجل</option></select>
+      </div>
+      <div class="form-field"><label>العميل (اختياري)</label><input type="text" id="saleCustomer" class="modal-input" placeholder="اسم العميل"></div>
+    </div>
+    <div class="form-field"><label>ملاحظات</label><input type="text" id="saleNotes" class="modal-input"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeSaleModal()">إلغاء</button>
+      <button class="modal-confirm" onclick="confirmSale()">تأكيد البيع</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=1.2.0"></script>
+</body>
+</html>

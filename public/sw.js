@@ -1,6 +1,6 @@
 // Service Worker على root - opti-group
 // يستجيب لكل الـ fetches لجعل الموقع PWA كامل قابل للتثبيت
-const CACHE_NAME = 'opti-group-v2';
+const CACHE_NAME = 'opti-group-v3';
 
 // ملفات التطبيق الأساسية (تُخزّن فوراً عند التثبيت)
 const CORE_ASSETS = [
@@ -39,21 +39,19 @@ self.addEventListener('fetch', (event) => {
   // تجاهل الطلبات الخارجية
   if (url.origin !== self.location.origin) return;
 
-  // لملفات store-app: استراتيجية cache-first
+  // لملفات store-app: استراتيجية network-first
+  // (عشان أي تحديث للتطبيق يوصل فوراً، وعند غياب النت يشتغل من الكاش)
   if (url.pathname.startsWith('/store-app/') ||
       url.pathname === '/manifest.json' ||
       url.pathname.startsWith('/icons/')) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        if (cached) return cached;
-        return fetch(event.request).then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
-          }
-          return response;
-        }).catch(() => cached);
-      })
+      fetch(event.request).then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+        }
+        return response;
+      }).catch(() => caches.match(event.request))
     );
     return;
   }

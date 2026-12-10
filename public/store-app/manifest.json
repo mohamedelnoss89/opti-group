@@ -4,7 +4,7 @@
   "description": "تطبيق إدارة المحلات: مخزون، مبيعات، حسابات، موردين، تقارير. يعمل بدون إنترنت.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/store-app/index.html",
+  "start_url": "/store-app/app.html",
   "scope": "/store-app/",
   "display": "standalone",
   "orientation": "portrait",

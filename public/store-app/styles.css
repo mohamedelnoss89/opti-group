@@ -673,3 +673,31 @@ input:checked + .slider::before { transform: translateX(-20px); }
   .phone-frame::before { display: none; }
   .phone-screen { border-radius: 0; }
 }
+
+/* ===== زرار الرجوع للخلف ===== */
+.back-btn {
+  position: absolute; bottom: 84px; left: 16px;
+  width: 52px; height: 52px; border-radius: 50%;
+  border: none; background: var(--primary); color: #fff;
+  font-size: 24px; font-weight: 700;
+  box-shadow: 0 4px 14px rgba(33, 150, 243, 0.45);
+  cursor: pointer; z-index: 60;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.back-btn:active { transform: scale(0.9); }
+.back-btn.hidden { display: none; }
+
+/* ===== تبويبات تسجيل الدخول ===== */
+.auth-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.auth-tab {
+  flex: 1; padding: 10px; border-radius: 12px;
+  border: 2px solid var(--border); background: var(--surface);
+  font-weight: 700; color: var(--text-secondary);
+  cursor: pointer; font-family: inherit; font-size: 14px;
+}
+.auth-tab.active { border-color: var(--primary); color: var(--primary); background: rgba(33, 150, 243, 0.08); }
+.or-divider { text-align: center; color: var(--text-hint); font-size: 12px; margin: 12px 0; }
+.google-btn-wrap { display: flex; justify-content: center; min-height: 44px; }
+
+/* ===== إخفاء عام ===== */
+.hidden { display: none !important; }

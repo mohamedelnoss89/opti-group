@@ -28,6 +28,43 @@ const HISTORY = [];
 // لا حاجة لـ seedMovements - التطبيق يبدأ فارغاً
 function seedMovements() {}
 
+// ===== الحفظ الدائم للبيانات (حتى لا تُمسح عند التحديث أو الخروج) =====
+const STORAGE_KEY = 'lulu_app_data';
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      items: ITEMS,
+      suppliers: SUPPLIERS,
+      purchases: PURCHASES,
+      movements: MOVEMENTS,
+      revenues: REVENUES,
+      expenses: EXPENSES,
+      sales: SALES,
+      counters: { nextMovementId, nextSaleId, nextSupplierId, nextPurchaseId },
+    }));
+  } catch (e) { console.error('خطأ في حفظ البيانات:', e); }
+}
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.items) ITEMS = data.items;
+    if (data.suppliers) SUPPLIERS = data.suppliers;
+    if (data.purchases) PURCHASES = data.purchases;
+    if (data.movements) MOVEMENTS = data.movements;
+    if (data.revenues) REVENUES = data.revenues;
+    if (data.expenses) EXPENSES = data.expenses;
+    if (data.sales) SALES = data.sales;
+    if (data.counters) {
+      nextMovementId = data.counters.nextMovementId || 1;
+      nextSaleId = data.counters.nextSaleId || 1;
+      nextSupplierId = data.counters.nextSupplierId || 1;
+      nextPurchaseId = data.counters.nextPurchaseId || 1;
+    }
+  } catch (e) { console.error('خطأ في تحميل البيانات:', e); }
+}
+
 const FILTERS = [
   { key: 'all', label: 'الكل' },
   { key: 'available', label: 'متوفر' },
@@ -67,6 +104,11 @@ let nextSupplierId = 1;
 let nextPurchaseId = 1;
 let itemImageData = null;
 let deferredPWAInstall = null;
+let debtSupplierId = null;
+let navHistory = [];
+let currentScreenName = null;
+let suppressHistoryPush = false;
+const BACK_EXCLUDED = ['auth', 'setup', 'landing', 'pin'];
 
 // ===== بيانات المستخدم والمحل =====
 let currentUser = null; // { name, image, loginTime }
@@ -76,7 +118,7 @@ let storeImage = null; // صورة المحل المؤقتة أثناء الإع
 
 // ===== أدوات =====
 function fmtQty(q) { return q === Math.floor(q) ? q.toString() : q.toFixed(2); }
-function fmtMoney(n) { const v = Math.abs(n); const s = n < 0 ? '-' : ''; return s + Math.floor(v) + ' ج.م'; }
+function fmtMoney(n) { const cur = (typeof storeProfile !== 'undefined' && storeProfile && storeProfile.currency) ? storeProfile.currency : 'ج.م'; const v = Math.abs(n); const s = n < 0 ? '-' : ''; return s + Math.floor(v) + ' ' + cur; }
 function fmtNumber(n) { return Math.floor(n).toLocaleString('ar-EG'); }
 
 function getItemState(item) {
@@ -142,16 +184,25 @@ function recordMovement(itemId, type, qty, source = 'manual', notes = '') {
   } else if (type === 'stocktaking') {
     item.lastMovementDays = after > 0 ? 0 : 9999;
   }
+  saveData();
 }
 
 // ===== تبديل الشاشات =====
 function showScreen(name) {
+  // حفظ تاريخ التنقل لزرار الرجوع
+  if (!suppressHistoryPush && currentScreenName && currentScreenName !== name) navHistory.push(currentScreenName);
+  if (navHistory.length > 30) navHistory.shift();
+  suppressHistoryPush = false;
+  currentScreenName = name;
   document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
   const el = document.getElementById('screen-' + name);
   if (el) el.classList.remove('hidden');
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const navItem = document.querySelector(`.nav-item[data-screen="${name}"]`);
   if (navItem) navItem.classList.add('active');
+  // إظهار/إخفاء زرار الرجوع
+  const backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.classList.toggle('hidden', BACK_EXCLUDED.includes(name));
   // تحديث الشاشة عند عرضها
   if (name === 'dashboard') renderDashboard();
   if (name === 'inventory') renderInventory();
@@ -162,6 +213,20 @@ function showScreen(name) {
   if (name === 'reports') renderReports();
   if (name === 'movements') renderMovementsLog();
   if (name === 'sales') renderSales();
+  if (name === 'settings') renderSettings();
+}
+
+// زرار الرجوع للخلف
+function goBack() {
+  while (navHistory.length) {
+    const target = navHistory.pop();
+    if (target !== currentScreenName && document.getElementById('screen-' + target)) {
+      suppressHistoryPush = true;
+      showScreen(target);
+      return;
+    }
+  }
+  showScreen('dashboard');
 }
 
 // ===== PWA - تثبيت التطبيق =====
@@ -181,9 +246,16 @@ function installPWA() {
 }
 
 // تسجيل Service Worker
+let swReloaded = false;
 function registerSW() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    // لما نسخة جديدة من التطبيق تتحمل، يتم تحديث الصفحة تلقائياً
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloaded) return;
+      swReloaded = true;
+      location.reload();
+    });
   }
 }
 
@@ -604,7 +676,7 @@ function saveItemFromModal() {
   if (editingItemId === null) {
     const newId = Math.max(0, ...ITEMS.map(i => i.id)) + 1;
     ITEMS.push({ id: newId, name, emoji: selectedEmoji, image: itemImageData, category, unit, balance, minThreshold, targetQty, status, withdrawalCount: 0, lastMovementDays: balance > 0 ? 0 : 9999, costPrice, notes });
-    if (balance > 0) recordMovement(newId, 'addition', balance, 'manual', 'رصيد افتتاحي');
+    if (balance > 0) recordMovement(newId, 'stocktaking', balance, 'manual', 'رصيد افتتاحي');
     showToast('تمت إضافة الصنف: ' + name);
   } else {
     const item = ITEMS.find(i => i.id === editingItemId);
@@ -620,6 +692,7 @@ function saveItemFromModal() {
       showToast('تم تحديث الصنف: ' + oldName + ' → ' + name);
     }
   }
+  saveData();
   closeItemModal();
   renderInventory(); renderDashboard(); renderRestock();
 }
@@ -751,6 +824,7 @@ function confirmModal() {
     EXPENSES.push({ id: Date.now(), amount, category: cat, desc, time: nowTimeStr() });
     showToast('تمت إضافة المصروف');
   }
+  saveData();
   closeModal(); renderAccounts(); renderDashboard();
 }
 
@@ -772,6 +846,7 @@ function renderSuppliers() {
         <div class="supplier-stat"><div class="supplier-stat-label">الرصيد</div><div class="supplier-stat-value" style="color:${s.balance > 0 ? 'var(--expense)' : 'var(--in-stock)'}">${fmtMoney(s.balance)}</div></div>
       </div>
       <div class="supplier-actions">
+        <button class="supplier-btn" onclick="openDebtModal(${s.id})">➕ إضافة دين</button>
         <button class="supplier-btn" onclick="openPaymentModal(${s.id})">💵 تسجيل دفعة</button>
         <button class="supplier-btn" onclick="viewSupplierStatement(${s.id})">📋 كشف حساب</button>
         <button class="supplier-btn" onclick="editSupplier(${s.id})">✎ تعديل</button>
@@ -812,6 +887,7 @@ function saveSupplierFromModal() {
     if (s) { s.name = name; s.phone = phone; s.address = address; s.notes = notes; }
     showToast('تم تحديث المورد');
   }
+  saveData();
   closeSupplierModal(); renderSuppliers();
 }
 
@@ -830,11 +906,35 @@ function confirmPayment() {
   if (!s) return;
   const amount = parseFloat(document.getElementById('paymentAmount').value);
   if (isNaN(amount) || amount <= 0) { showToast('أدخل مبلغاً صحيحاً'); return; }
+  if (amount > s.balance) { showToast('المبلغ أكبر من الدين المتبقي (' + fmtMoney(s.balance) + ')'); return; }
   s.totalPaid += amount;
-  s.balance -= amount;
-  if (s.balance < 0) s.balance = 0;
-  showToast('تم تسجيل الدفعة: ' + fmtMoney(amount));
+  s.balance = s.totalDue - s.totalPaid;
+  saveData();
+  showToast('تم تسجيل الدفعة: ' + fmtMoney(amount) + ' - المتبقي: ' + fmtMoney(s.balance));
   closePaymentModal(); renderSuppliers();
+}
+
+// ===== إضافة دين للمورد (اللي بنتعامل معاه أجل) =====
+function openDebtModal(id) {
+  const s = SUPPLIERS.find(x => x.id === id);
+  if (!s) return;
+  debtSupplierId = id;
+  document.getElementById('debtSupplierName').textContent = s.name + ' (الدين الحالي: ' + fmtMoney(s.balance) + ')';
+  document.getElementById('debtAmount').value = '';
+  document.getElementById('debtNotes').value = '';
+  document.getElementById('debtModalOverlay').classList.remove('hidden');
+}
+function closeDebtModal() { document.getElementById('debtModalOverlay').classList.add('hidden'); debtSupplierId = null; }
+function confirmDebt() {
+  const s = SUPPLIERS.find(x => x.id === debtSupplierId);
+  if (!s) return;
+  const amount = parseFloat(document.getElementById('debtAmount').value);
+  if (isNaN(amount) || amount <= 0) { showToast('أدخل مبلغاً صحيحاً'); return; }
+  s.totalDue += amount;
+  s.balance = s.totalDue - s.totalPaid;
+  saveData();
+  showToast('تم تسجيل الدين: ' + fmtMoney(amount) + ' - الإجمالي: ' + fmtMoney(s.balance));
+  closeDebtModal(); renderSuppliers();
 }
 
 function viewSupplierStatement(id) {
@@ -947,6 +1047,7 @@ function savePurchase() {
     EXPENSES.push({ id: Date.now(), amount: paid, category: 'purchase', desc: 'دفعة فاتورة شراء #' + purchaseId, time: nowTimeStr() });
   }
 
+  saveData();
   showToast('تم حفظ الفاتورة وتحديث المخزون');
   closePurchaseModal();
   renderPurchases(); renderInventory(); renderDashboard(); renderAccounts();
@@ -954,7 +1055,7 @@ function savePurchase() {
 
 // ===== المبيعات =====
 function renderSales() {
-  const todaySales = SALES;
+  const todaySales = SALES.filter(s => s.date === nowDateStr());
   const totalSales = todaySales.reduce((s, x) => s + x.total, 0);
   const totalProfit = todaySales.reduce((s, x) => s + x.profit, 0);
   const totalCost = todaySales.reduce((s, x) => s + x.cost, 0);
@@ -1054,7 +1155,7 @@ function confirmSale() {
   // 1. تسجيل البيع
   SALES.unshift({
     id: nextSaleId++, itemId: id, qty, unitPrice, total, cost, profit,
-    paymentType, customer, time: nowTimeStr(), notes,
+    paymentType, customer, date: nowDateStr(), time: nowTimeStr(), notes,
   });
 
   // 2. خصم من المخزون
@@ -1069,6 +1170,7 @@ function confirmSale() {
     });
   }
 
+  saveData();
   showToast(`تم البيع: ${item.name} - ${fmtMoney(total)} (ربح: ${fmtMoney(profit)})`);
   closeSaleModal();
   renderSales(); renderInventory(); renderDashboard(); renderAccounts();
@@ -1132,6 +1234,7 @@ function reverseMovement(id) {
   });
   item.balance = newBalance;
   m.isReversed = true;
+  saveData();
   showToast('تم إلغاء الحركة');
   renderMovementsLog();
   if (currentDetailItemId === item.id) openItemDetail(item.id);
@@ -1211,7 +1314,7 @@ function downloadFile(filename, content, type = 'text/plain') {
 
 function exportJSON() {
   const data = {
-    meta: { app: 'إدارة وتوجيه المحل', version: '1.0.0', date: new Date().toISOString() },
+    meta: { app: 'إدارة وتوجيه المحل', version: '1.1.0', date: new Date().toISOString() },
     items: ITEMS,
     suppliers: SUPPLIERS,
     purchases: PURCHASES,
@@ -1219,6 +1322,7 @@ function exportJSON() {
     revenues: REVENUES,
     expenses: EXPENSES,
     sales: SALES,
+    counters: { nextMovementId, nextSaleId, nextSupplierId, nextPurchaseId },
   };
   downloadFile('lulu_backup_' + nowDateStr() + '.json', JSON.stringify(data, null, 2), 'application/json');
   showToast('تم تحميل النسخة الاحتياطية');
@@ -1243,6 +1347,13 @@ function handleImportFile(event) {
       if (data.revenues) REVENUES = data.revenues;
       if (data.expenses) EXPENSES = data.expenses;
       if (data.sales) SALES = data.sales;
+      if (data.counters) {
+        nextMovementId = data.counters.nextMovementId || 1;
+        nextSaleId = data.counters.nextSaleId || 1;
+        nextSupplierId = data.counters.nextSupplierId || 1;
+        nextPurchaseId = data.counters.nextPurchaseId || 1;
+      }
+      saveData();
       showToast('تمت الاستعادة بنجاح');
       renderDashboard(); renderInventory(); renderRestock(); renderAccounts(); renderSuppliers(); renderPurchases(); renderSales();
     } catch (err) {
@@ -1337,7 +1448,13 @@ function showAuthScreen() {
   document.getElementById('authImagePreview').src = '';
   document.getElementById('authImagePreview').style.display = 'none';
   document.getElementById('authImagePlaceholder').style.display = 'flex';
-  document.getElementById('authName').value = '';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginPassword').value = '';
+  document.getElementById('regName').value = '';
+  document.getElementById('regEmail').value = '';
+  document.getElementById('regPassword').value = '';
+  document.getElementById('regPhone').value = '';
+  switchAuthTab('login');
   document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
   document.getElementById('screen-auth').classList.remove('hidden');
 }
@@ -1358,13 +1475,87 @@ function handleAuthImageUpload(event) {
   reader.readAsDataURL(file);
 }
 
+// ===== حسابات المستخدمين المسجلين =====
+function getRegisteredUsers() {
+  try { return JSON.parse(localStorage.getItem('lulu_users')) || []; } catch (e) { return []; }
+}
+function saveRegisteredUsers(users) { localStorage.setItem('lulu_users', JSON.stringify(users)); }
+
+function switchAuthTab(mode) {
+  document.getElementById('authLoginForm').classList.toggle('hidden', mode !== 'login');
+  document.getElementById('authRegisterForm').classList.toggle('hidden', mode !== 'register');
+  document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+  document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+}
+
 function doLogin() {
-  const name = document.getElementById('authName').value.trim();
-  if (!name) { showToast('أدخل اسم المستخدم'); return; }
-  currentUser = { name, image: userDataImage, loginTime: new Date().toISOString() };
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value;
+  if (!email) { showToast('أدخل البريد الإلكتروني'); return; }
+  if (!password) { showToast('أدخل كلمة السر'); return; }
+  const users = getRegisteredUsers();
+  const user = users.find(u => (u.email || '').toLowerCase() === email);
+  if (!user || user.password !== password) { showToast('البريد الإلكتروني أو كلمة السر غير صحيحة'); return; }
+  currentUser = { name: user.name, email: user.email, phone: user.phone || '', image: user.image || '', loginTime: new Date().toISOString() };
   saveUserSession();
-  showToast('مرحباً ' + name);
+  showToast('مرحباً ' + user.name);
   initApp();
+}
+
+// تسجيل حساب جديد بالبيانات (الاسم والإيميل وكلمة السر ورقم الهاتف)
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const password = document.getElementById('regPassword').value;
+  const phone = document.getElementById('regPhone').value.trim();
+  if (!name) { showToast('أدخل الاسم'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('أدخل بريد إلكتروني صحيح'); return; }
+  if (!password || password.length < 4) { showToast('كلمة السر: 4 حروف على الأقل'); return; }
+  if (!phone) { showToast('أدخل رقم الهاتف'); return; }
+  const users = getRegisteredUsers();
+  if (users.some(u => (u.email || '').toLowerCase() === email)) { showToast('البريد الإلكتروني مسجل بالفعل - سجل دخول'); return; }
+  users.push({ name, email, password, phone, image: userDataImage || '', createdAt: new Date().toISOString() });
+  saveRegisteredUsers(users);
+  currentUser = { name, email, phone, image: userDataImage || '', loginTime: new Date().toISOString() };
+  saveUserSession();
+  showToast('تم إنشاء الحساب: ' + name);
+  initApp();
+}
+
+// ===== الدخول بحساب جوجل (Gmail) =====
+const GOOGLE_CLIENT_ID = '293478835401-st2pbm3p3o7cags595b6u6mug9oj7r9j.apps.googleusercontent.com';
+let googleRetries = 0;
+function initGoogleSignIn() {
+  if (window.google && window.google.accounts && window.google.accounts.id) {
+    try {
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential });
+      google.accounts.id.renderButton(document.getElementById('googleBtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ar', width: 280 });
+    } catch (e) { console.error('خطأ تشغيل تسجيل الدخول بجوجل:', e); }
+  } else if (googleRetries < 10) {
+    googleRetries++;
+    setTimeout(initGoogleSignIn, 500);
+  }
+}
+
+function handleGoogleCredential(response) {
+  try {
+    const payload = JSON.parse(atob(response.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const email = (payload.email || '').toLowerCase();
+    if (!email) { showToast('فشل تسجيل الدخول بجوجل'); return; }
+    const users = getRegisteredUsers();
+    let user = users.find(u => (u.email || '').toLowerCase() === email);
+    if (!user) {
+      user = { name: payload.name || email.split('@')[0], email, password: '', phone: payload.phone_number || '', image: payload.picture || '', createdAt: new Date().toISOString() };
+      users.push(user);
+      saveRegisteredUsers(users);
+    }
+    currentUser = { name: user.name, email: user.email, phone: user.phone || '', image: user.image || '', loginTime: new Date().toISOString() };
+    saveUserSession();
+    showToast('مرحباً ' + user.name);
+    initApp();
+  } catch (e) {
+    showToast('فشل تسجيل الدخول بجوجل');
+  }
 }
 
 function showSetupScreen() {
@@ -1373,6 +1564,7 @@ function showSetupScreen() {
   document.getElementById('setupImagePreview').style.display = 'none';
   document.getElementById('setupImagePlaceholder').style.display = 'flex';
   document.getElementById('setupStoreName').value = '';
+  document.getElementById('setupBusinessType').value = '';
   document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
   document.getElementById('screen-setup').classList.remove('hidden');
 }
@@ -1396,8 +1588,10 @@ function handleSetupImageUpload(event) {
 function completeSetup() {
   const name = document.getElementById('setupStoreName').value.trim();
   if (!name) { showToast('أدخل اسم المحل'); return; }
+  const businessType = document.getElementById('setupBusinessType').value;
+  if (!businessType) { showToast('اختر نوع التجارة'); return; }
   const currency = document.getElementById('setupCurrency').value;
-  storeProfile = { name, image: storeImage, currency, createdAt: new Date().toISOString() };
+  storeProfile = { name, businessType, image: storeImage, currency, createdAt: new Date().toISOString() };
   saveUserSession();
   showToast('تم إعداد المحل: ' + name);
   // تحديث اسم المحل في كل الإعدادات
@@ -1416,6 +1610,29 @@ function updateStoreNameEverywhere() {
   // تحديث اسم المحل في الإعدادات
   const storeNameInput = document.getElementById('setStoreName');
   if (storeNameInput) storeNameInput.value = storeProfile.name;
+}
+
+// ===== عرض وحفظ بيانات المحل في الإعدادات =====
+function renderSettings() {
+  if (storeProfile) {
+    const nameEl = document.getElementById('setStoreName');
+    const curEl = document.getElementById('setCurrency');
+    const btEl = document.getElementById('setBusinessType');
+    if (nameEl) nameEl.value = storeProfile.name || '';
+    if (curEl) curEl.value = storeProfile.currency || 'ج.م';
+    if (btEl) btEl.value = storeProfile.businessType || '';
+  }
+}
+function saveStoreSettings() {
+  if (!storeProfile) storeProfile = {};
+  const nameEl = document.getElementById('setStoreName');
+  const curEl = document.getElementById('setCurrency');
+  const btEl = document.getElementById('setBusinessType');
+  if (nameEl && nameEl.value.trim()) storeProfile.name = nameEl.value.trim();
+  if (curEl) storeProfile.currency = curEl.value;
+  if (btEl && btEl.value) storeProfile.businessType = btEl.value;
+  saveUserSession();
+  showToast('تم حفظ بيانات المحل');
 }
 
 function logout() {
@@ -1461,6 +1678,7 @@ function downloadApp() {
 
 // ===== التهيئة =====
 document.addEventListener('DOMContentLoaded', () => {
+  loadData();
   seedMovements();
   updateClock();
   setInterval(updateClock, 30000);
@@ -1473,6 +1691,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderRestock();
   renderAccounts();
   renderSales();
+  initGoogleSignIn();
   // بدء التطبيق من الشاشة المناسبة
   initApp();
 
@@ -1485,6 +1704,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (el) el.addEventListener('keypress', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveItemFromModal(); } });
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeModal(); closeItemModal(); closeSupplierModal(); closePaymentModal(); closePurchaseModal(); closeStocktakeModal(); }
+    if (e.key === 'Escape') { closeModal(); closeItemModal(); closeSupplierModal(); closePaymentModal(); closeDebtModal(); closePurchaseModal(); closeStocktakeModal(); }
   });
 });
