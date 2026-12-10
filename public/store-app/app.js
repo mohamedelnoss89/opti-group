@@ -1425,10 +1425,14 @@ function isStandalone() {
 // تحديد الشاشة الأولى المناسبة
 function initApp() {
   loadUserSession();
-  // لو شغال كتطبيق مثبت → اعتبر التثبيت تم
-  if (isStandalone()) localStorage.setItem('appInstalled', '1');
-  // خطوة التنزيل الإجبارية: المستخدم يثبّت التطبيق أولاً
-  if (localStorage.getItem('appInstalled') !== '1') {
+  // مسح المفتاح القديم عمداً: النسخ القديمة (1.2.0) كانت تكتب appInstalled=1
+  // فكانت الأجهزة القديمة (خاصة الموبايل) بتتخطى صفحة التنزيل وبتفتح التطبيق مباشرة
+  localStorage.removeItem('appInstalled');
+  // لو شغال كتطبيق مثبت (PWA من الشاشة الرئيسية) → اعتبر التنزيل تم
+  if (isStandalone()) localStorage.setItem('appDownloaded_v2', '1');
+  // خطوة التنزيل الإجبارية: المستخدم ينزّل التطبيق أولاً
+  // مفتاح جديد (appDownloaded_v2) عمداً — النسخ القديمة عمرها ما كتبته فالموبايل هيشوف صفحة التنزيل
+  if (localStorage.getItem('appDownloaded_v2') !== '1') {
     showDownloadScreen();
     return;
   }
@@ -1461,7 +1465,7 @@ function showDownloadScreen() {
 
 // المتابعة بدون تثبيت (للمتصفحات غير الداعمة)
 function skipInstall() {
-  localStorage.setItem('appInstalled', '1');
+  localStorage.setItem('appDownloaded_v2', '1');
   initApp();
 }
 
@@ -1702,7 +1706,7 @@ function downloadApp() {
     deferredPWAInstall.userChoice.then((choice) => {
       if (choice.outcome === 'accepted') {
         showToast('تم التثبيت بنجاح');
-        localStorage.setItem('appInstalled', '1');
+        localStorage.setItem('appDownloaded_v2', '1');
         initApp();
       }
       deferredPWAInstall = null;
