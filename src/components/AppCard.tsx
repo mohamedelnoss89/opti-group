@@ -78,14 +78,27 @@ export default function AppCard({ app, index }: AppCardProps) {
   const [heartAnimating, setHeartAnimating] = useState(false);
   const favorited = isFavorite(app.id);
 
+  // تحديد إذا كان الرابط داخلي (يبدأ بـ /)
+  const isInternalLink = app.url.startsWith('/');
+
   const handleVisitClick = (e: React.MouseEvent) => {
     e.stopPropagation();
+    // الروابط الداخلية تفتح بدون تسجيل دخول
+    if (isInternalLink) {
+      window.location.href = app.url;
+      return;
+    }
     if (!user) {
       setShowLogin(true);
     }
   };
 
   const handleCardClick = () => {
+    // الروابط الداخلية تنتقل مباشرة بدون modal وبدون auth
+    if (isInternalLink && isLive) {
+      window.location.href = app.url;
+      return;
+    }
     setShowDetail(true);
   };
 
@@ -185,9 +198,9 @@ export default function AppCard({ app, index }: AppCardProps) {
         <div>
           {isLive ? (
             <motion.a
-              href={user ? app.url : '#'}
-              target={user ? '_blank' : undefined}
-              rel={user ? 'noopener noreferrer' : undefined}
+              href={isInternalLink ? app.url : (user ? app.url : '#')}
+              target={isInternalLink ? undefined : (user ? '_blank' : undefined)}
+              rel={isInternalLink ? undefined : (user ? 'noopener noreferrer' : undefined)}
               onClick={handleVisitClick}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold no-underline transition-all duration-300 cursor-pointer"
               style={{
@@ -198,8 +211,8 @@ export default function AppCard({ app, index }: AppCardProps) {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
             >
-              {user ? (locale === 'ar' ? 'تحميل' : 'Download') : (locale === 'ar' ? 'سجّل للوصول' : 'Sign in to access')}
-              {user ? <Download className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+              {isInternalLink || user ? (locale === 'ar' ? 'تحميل' : 'Download') : (locale === 'ar' ? 'سجّل للوصول' : 'Sign in to access')}
+              {isInternalLink || user ? <Download className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
             </motion.a>
           ) : (
             <div

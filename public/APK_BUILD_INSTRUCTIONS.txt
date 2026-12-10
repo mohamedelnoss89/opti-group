@@ -1,0 +1,33 @@
+# بناء ملف APK لتطبيق اللؤلؤة الإسلامية
+
+## المتطلبات
+1. Flutter SDK ≥ 3.19 — https://docs.flutter.dev/get-started/install
+2. Android Studio — https://developer.android.com/studio
+3. JDK 17 (يأتي مع Android Studio)
+
+## خطوات البناء
+
+```bash
+# 1. فك ضغط mokhazny-source.zip
+unzip mokhazny-source.zip
+cd mokhazny
+
+# 2. تنزيل الاعتمادات
+flutter pub get
+
+# 3. بناء APK
+flutter build apk --release
+
+# المخرج: build/app/outputs/flutter-apk/app-release.apk
+```
+
+## التثبيت على الهاتف
+1. انسخ app-release.apk إلى هاتفك
+2. فعّل "تثبيت تطبيقات من مصادر غير معروفة" من الإعدادات
+3. افتح ملف APK وثبّته
+
+## التوقيع للتحديثات المستقبلية
+```bash
+keytool -genkey -v -keystore lulu.jks -keyalg RSA -keysize 2048 -validity 10000 -alias lulu
+```
+احفظ ملف .jks في مكان آمن - نفس المفتاح لكل تحديث لاحقاً.
