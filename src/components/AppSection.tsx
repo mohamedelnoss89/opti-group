@@ -4,10 +4,10 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { getAppsByCategory } from '@/lib/apps-data';
 import { motion } from 'framer-motion';
 import AppCard from './AppCard';
-import { Heart, MapPin, Brain, Landmark, Moon, Trophy, AlertTriangle } from 'lucide-react';
+import { Heart, MapPin, Brain, Landmark, Moon, Trophy, Briefcase, AlertTriangle } from 'lucide-react';
 
 interface AppSectionProps {
-  category: 'health' | 'outings' | 'ai' | 'landmarks' | 'islamic' | 'sports';
+  category: 'health' | 'outings' | 'ai' | 'landmarks' | 'islamic' | 'sports' | 'business';
   sectionId: string;
 }
 
@@ -42,6 +42,11 @@ const categoryConfig = {
     color: '#ef4444',
     bgGlow: 'rgba(239,68,68,0.03)',
   },
+  business: {
+    icon: Briefcase,
+    color: '#0891b2',
+    bgGlow: 'rgba(8,145,178,0.03)',
+  },
 };
 
 const categoryTitleKeys = {
@@ -51,6 +56,7 @@ const categoryTitleKeys = {
   landmarks: 'landmarksSection' as const,
   islamic: 'islamicSection' as const,
   sports: 'sportsSection' as const,
+  business: 'businessSection' as const,
 };
 
 const categoryDescKeys = {
@@ -60,6 +66,7 @@ const categoryDescKeys = {
   landmarks: 'landmarksDesc' as const,
   islamic: 'islamicDesc' as const,
   sports: 'sportsDesc' as const,
+  business: 'businessDesc' as const,
 };
 
 export default function AppSection({ category, sectionId }: AppSectionProps) {

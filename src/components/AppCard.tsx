@@ -58,6 +58,13 @@ const categoryAccentColors: Record<string, { border: string; glow: string; badge
     badgeText: '#ef4444',
     hoverBorder: 'rgba(239,68,68,0.3)',
   },
+  business: {
+    border: 'rgba(8,145,178,0.12)',
+    glow: '0 8px 32px rgba(8,145,178,0.06)',
+    badge: 'rgba(8,145,178,0.1)',
+    badgeText: '#0891b2',
+    hoverBorder: 'rgba(8,145,178,0.3)',
+  },
 };
 
 export default function AppCard({ app, index }: AppCardProps) {
