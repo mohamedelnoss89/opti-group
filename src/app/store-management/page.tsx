@@ -23,19 +23,36 @@ export default function StoreManagementPage() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
+  // تسجيل service worker على root (لجعل الموقع PWA قابل للتثبيت)
+  useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
+
   const handleInstall = () => {
     if (installPrompt) {
       installPrompt.prompt();
       installPrompt.userChoice.then((choice: any) => {
         if (choice.outcome === 'accepted') {
-          alert(isArabic ? 'تم تثبيت التطبيق بنجاح!' : 'App installed successfully!');
+          alert(isArabic
+            ? '✅ تم تثبيت التطبيق بنجاح!\nستجد أيقونة "إدارة المحل" على شاشتك الرئيسية.'
+            : '✅ App installed successfully!\nYou will find "Store Mgmt" icon on your home screen.');
         }
         setInstallPrompt(null);
       });
     } else {
-      alert(isArabic
-        ? 'لتثبيت التطبيق: من قائمة المتصفح اختر "إضافة إلى الشاشة الرئيسية"'
-        : 'To install: from browser menu choose "Add to Home Screen"');
+      // المتصفح لا يدعم التثبيت التلقائي - اعرض تعليمات يدوية
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (isIOS) {
+        alert(isArabic
+          ? 'لتثبيت التطبيق على iPhone:\n\n1. اضغط زر المشاركة (📤) في Safari\n2. اختر "إضافة إلى الشاشة الرئيسية"\n3. اضغط "إضافة"'
+          : 'To install on iPhone:\n\n1. Tap Share button (📤) in Safari\n2. Choose "Add to Home Screen"\n3. Tap "Add"');
+      } else {
+        alert(isArabic
+          ? 'لتثبيت التطبيق:\n\n• على Chrome: اضغط أيقونة التثبيت (⊕) في شريط العنوان\n• أو من القائمة (⋮) اختر "تثبيت التطبيق"\n• أو "إضافة إلى الشاشة الرئيسية"'
+          : 'To install:\n\n• On Chrome: tap install icon (⊕) in address bar\n• Or from menu (⋮) choose "Install app"\n• Or "Add to Home screen"');
+      }
     }
   };
 
@@ -119,7 +136,7 @@ export default function StoreManagementPage() {
                 >
                   <Smartphone className="w-5 h-5" />
                   <span className={isArabic ? 'font-arabic' : ''}>
-                    {isArabic ? 'تحميل كود APK' : 'Download APK Code'}
+                    {isArabic ? 'تحميل كود Flutter المصدري' : 'Download Flutter Source Code'}
                   </span>
                 </a>
               </div>
@@ -218,10 +235,15 @@ export default function StoreManagementPage() {
                 <h3 className={`text-xl font-bold mb-2 ${isArabic ? 'font-arabic' : ''}`} style={{ color: 'rgba(232,232,232,0.9)' }}>
                   {isArabic ? 'تطبيق أندرويد أصلي (APK)' : 'Native Android App (APK)'}
                 </h3>
-                <p className={`text-sm mb-4 ${isArabic ? 'font-arabic' : ''}`} style={{ color: 'rgba(192,192,192,0.5)' }}>
+                <p className={`text-sm mb-2 ${isArabic ? 'font-arabic' : ''}`} style={{ color: 'rgba(192,192,192,0.5)' }}>
                   {isArabic
-                    ? 'لو حابب التطبيق كـ APK حقيقي يثبّت على أندرويد مباشرة، حمّل كود Flutter كامل وابنِه بـ Flutter SDK.'
-                    : 'If you want a real APK to install on Android directly, download the full Flutter code and build it with Flutter SDK.'}
+                    ? 'للحصول على APK حقيقي يثبّت على أندرويد مباشرة، حمّل كود Flutter المصدري الكامل وابنِه على جهازك بـ Flutter SDK.'
+                    : 'To get a real APK that installs on Android directly, download the full Flutter source code and build it on your machine with Flutter SDK.'}
+                </p>
+                <p className={`text-xs mb-4 ${isArabic ? 'font-arabic' : ''}`} style={{ color: 'rgba(245,158,11,0.7)' }}>
+                  ⚠ {isArabic
+                    ? 'ملاحظة: الملف المتاح هو الكود المصدري (zip)، وليس APK جاهز. تحتاج Flutter SDK لبناء APK.'
+                    : 'Note: The available file is source code (zip), not a ready APK. You need Flutter SDK to build the APK.'}
                 </p>
                 <div className="flex flex-wrap gap-3 justify-center sm:justify-start">
                   <a
@@ -231,7 +253,7 @@ export default function StoreManagementPage() {
                     style={{ background: 'rgba(33,150,243,0.1)', border: '1px solid rgba(33,150,243,0.3)', color: '#2196F3' }}
                   >
                     <Smartphone className="w-4 h-4" />
-                    <span className={isArabic ? 'font-arabic' : ''}>{isArabic ? 'تحميل الكود' : 'Download Code'}</span>
+                    <span className={isArabic ? 'font-arabic' : ''}>{isArabic ? 'تحميل الكود المصدري' : 'Download Source Code'}</span>
                   </a>
                   <a
                     href="/APK_BUILD_INSTRUCTIONS.txt"

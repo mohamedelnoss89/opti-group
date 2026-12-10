@@ -90,6 +90,10 @@ export default function RootLayout({
   return (
     <html lang="ar" className="antialiased" suppressHydrationWarning>
       <head>
+        {/* PWA Manifest لإدارة وتوجيه المحل */}
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#2196F3" />
+
         {/* Google Search Console Verification */}
         <meta name="google-site-verification" content="iDfGIkUmx5IS34mZFNLeinnk6AmyjZnXJzwumZGo5sU" />
 
