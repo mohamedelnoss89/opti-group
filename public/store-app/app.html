@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=1.3.0">
+<link rel="stylesheet" href="styles.css?v=1.4.0">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -105,6 +105,30 @@
           </select>
           <button class="auth-btn" onclick="completeSetup()">حفظ والبدء</button>
         </div>
+      </div>
+    </div>
+
+    <!-- ===== شاشة تنزيل التطبيق (إجبارية قبل الدخول) ===== -->
+    <div class="screen hidden" id="screen-download">
+      <div class="landing-container">
+        <div class="landing-logo landing-logo-emoji">🏪</div>
+        <div class="landing-title">إدارة وتوجيه المحل</div>
+        <div class="landing-subtitle">ثبّت التطبيق على جهازك أولاً لتبدأ الاستخدام</div>
+        <div class="landing-actions">
+          <button class="landing-btn landing-download" onclick="downloadApp()">
+            <span style="font-size:28px">⬇️</span>
+            <span>تثبيت التطبيق الآن</span>
+          </button>
+        </div>
+        <div class="install-hint" id="installHint" style="display:none">
+          لو زر التثبيت مش شغال: من قائمة المتصفح (⋮) اختر «إضافة إلى الشاشة الرئيسية» ثم افتح التطبيق من أيقونته.
+        </div>
+        <div class="landing-features">
+          <div class="landing-feature">✓ يعمل بدون إنترنت</div>
+          <div class="landing-feature">✓ بياناتك محفوظة على جهازك</div>
+          <div class="landing-feature">✓ مجاني بالكامل</div>
+        </div>
+        <a class="continue-link" onclick="skipInstall()">المتابعة بدون تثبيت (متصفح غير داعم)</a>
       </div>
     </div>
 
@@ -377,7 +401,17 @@
             <div class="settings-row"><span>تغيير PIN</span><button class="small-btn" onclick="changePin()">تغيير</button></div>
           </div>
           <div class="settings-card">
-            <div class="settings-section-title">👤 الحساب</div>
+            <div class="settings-section-title">👤 بيانات العميل</div>
+            <div class="profile-row">
+              <div class="profile-icon" id="profileIcon">👤</div>
+              <img id="profileAvatar" class="profile-avatar" style="display:none">
+              <div class="profile-info">
+                <div class="profile-name" id="profileName">—</div>
+                <div class="profile-sub" id="profileEmail">—</div>
+                <div class="profile-sub" id="profilePhone">—</div>
+              </div>
+              <button class="small-btn" onclick="editProfile()">تعديل</button>
+            </div>
             <button class="settings-action-btn" onclick="logout()">🚪 تسجيل الخروج</button>
           </div>
           <div class="settings-card">
@@ -393,7 +427,7 @@
           <div class="settings-card">
             <div class="settings-section-title">ℹ️ معلومات التطبيق</div>
             <div class="settings-row"><span>الاسم</span><span>إدارة وتوجيه المحل</span></div>
-            <div class="settings-row"><span>الإصدار</span><span>1.3.0</span></div>
+            <div class="settings-row"><span>الإصدار</span><span>1.4.0</span></div>
             <div class="settings-row"><span>قاعدة البيانات</span><span>SQLite v1</span></div>
           </div>
         </div>
@@ -611,6 +645,6 @@
   </div>
 </div>
 
-<script src="app.js?v=1.3.0"></script>
+<script src="app.js?v=1.4.0"></script>
 </body>
 </html>

@@ -1417,9 +1417,21 @@ function isMobile() {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 768;
 }
 
+// كشف التشغيل كتطبيق مثبت (PWA)
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
 // تحديد الشاشة الأولى المناسبة
 function initApp() {
   loadUserSession();
+  // لو شغال كتطبيق مثبت → اعتبر التثبيت تم
+  if (isStandalone()) localStorage.setItem('appInstalled', '1');
+  // خطوة التنزيل الإجبارية: المستخدم يثبّت التطبيق أولاً
+  if (localStorage.getItem('appInstalled') !== '1') {
+    showDownloadScreen();
+    return;
+  }
   // إذا لم يسجل دخول → شاشة تسجيل الدخول
   if (!currentUser) {
     showAuthScreen();
@@ -1430,8 +1442,27 @@ function initApp() {
     showSetupScreen();
     return;
   }
-  // افتح التطبيق مباشرة (الموبايل زي الاب توب بالظبط)
+  // افتح التطبيق مباشرة
   showScreen('dashboard');
+}
+
+// شاشة تنزيل التطبيق
+function showDownloadScreen() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('screen-download').classList.remove('hidden');
+  // لو مفيش دعم تثبيت تلقائي في المتصفح → اعرض تعليمات التثبيت اليدوي
+  setTimeout(() => {
+    if (!deferredPWAInstall) {
+      const hint = document.getElementById('installHint');
+      if (hint) hint.style.display = 'block';
+    }
+  }, 1200);
+}
+
+// المتابعة بدون تثبيت (للمتصفحات غير الداعمة)
+function skipInstall() {
+  localStorage.setItem('appInstalled', '1');
+  initApp();
 }
 
 function showAuthScreen() {
@@ -1604,7 +1635,38 @@ function updateStoreNameEverywhere() {
 }
 
 // ===== عرض وحفظ بيانات المحل في الإعدادات =====
+// ===== بيانات العميل =====
+function fillProfile() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v || '—'; };
+  set('profileName', currentUser && currentUser.name);
+  set('profileEmail', currentUser && currentUser.email);
+  set('profilePhone', currentUser && currentUser.phone);
+  const img = document.getElementById('profileAvatar');
+  const icon = document.getElementById('profileIcon');
+  if (img && icon) {
+    if (currentUser && currentUser.image) { img.src = currentUser.image; img.style.display = 'block'; icon.style.display = 'none'; }
+    else { img.style.display = 'none'; icon.style.display = 'flex'; }
+  }
+}
+
+function editProfile() {
+  if (!currentUser) return;
+  const newName = prompt('اسم المستخدم:', currentUser.name || '');
+  if (newName === null) return;
+  const newPhone = prompt('رقم الهاتف:', currentUser.phone || '');
+  if (newPhone === null) return;
+  currentUser.name = newName.trim() || currentUser.name;
+  currentUser.phone = newPhone.trim();
+  const users = getRegisteredUsers();
+  const idx = users.findIndex(u => (u.email || '').toLowerCase() === (currentUser.email || '').toLowerCase());
+  if (idx > -1) { users[idx].name = currentUser.name; users[idx].phone = currentUser.phone; saveRegisteredUsers(users); }
+  saveUserSession();
+  fillProfile();
+  showToast('تم تحديث البيانات');
+}
+
 function renderSettings() {
+  fillProfile();
   if (storeProfile) {
     const nameEl = document.getElementById('setStoreName');
     const curEl = document.getElementById('setCurrency');
@@ -1639,12 +1701,15 @@ function downloadApp() {
     deferredPWAInstall.prompt();
     deferredPWAInstall.userChoice.then((choice) => {
       if (choice.outcome === 'accepted') {
-        showToast('جارٍ التثبيت...');
+        showToast('تم التثبيت بنجاح');
         localStorage.setItem('appInstalled', '1');
+        initApp();
       }
       deferredPWAInstall = null;
     });
   } else {
+    const hint = document.getElementById('installHint');
+    if (hint) hint.style.display = 'block';
     showToast('من قائمة المتصفح اختر "إضافة إلى الشاشة الرئيسية"');
   }
 }
