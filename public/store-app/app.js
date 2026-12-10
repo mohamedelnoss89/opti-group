@@ -1398,10 +1398,6 @@ function exportCSV(type) {
 // ===== تحديث كامل =====
 function refreshAll() { renderDashboard(); renderInventory(); renderRestock(); renderAccounts(); showToast('تم التحديث'); }
 
-function updateClock() {
-  const now = new Date();
-  document.getElementById('statusTime').textContent = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
-}
 
 // ===== تسجيل الدخول + إعداد المحل =====
 function loadUserSession() {
@@ -1434,12 +1430,7 @@ function initApp() {
     showSetupScreen();
     return;
   }
-  // من الموبايل ولم يثبت التطبيق بعد → شاشة landing
-  if (isMobile() && localStorage.getItem('appInstalled') !== '1') {
-    showLandingScreen();
-    return;
-  }
-  // إلّا افتح التطبيق
+  // افتح التطبيق مباشرة (الموبايل زي الاب توب بالظبط)
   showScreen('dashboard');
 }
 
@@ -1643,24 +1634,6 @@ function logout() {
   showAuthScreen();
 }
 
-function showLandingScreen() {
-  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
-  document.getElementById('screen-landing').classList.remove('hidden');
-  // عرض اسم المحل في الـ landing
-  const nameEl = document.getElementById('landingStoreName');
-  if (nameEl && storeProfile) nameEl.textContent = storeProfile.name;
-  const imgEl = document.getElementById('landingStoreImg');
-  if (imgEl && storeProfile && storeProfile.image) {
-    imgEl.src = storeProfile.image;
-    imgEl.style.display = 'block';
-  }
-}
-
-function enterApp() {
-  localStorage.setItem('appInstalled', '1');
-  showScreen('dashboard');
-}
-
 function downloadApp() {
   if (deferredPWAInstall) {
     deferredPWAInstall.prompt();
@@ -1680,8 +1653,6 @@ function downloadApp() {
 document.addEventListener('DOMContentLoaded', () => {
   loadData();
   seedMovements();
-  updateClock();
-  setInterval(updateClock, 30000);
   loadTheme();
   registerSW();
   renderPinKeypad();
