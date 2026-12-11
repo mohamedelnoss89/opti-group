@@ -2,7 +2,7 @@ export interface App {
   id: string;
   name: { ar: string; en: string };
   description: { ar: string; en: string };
-  category: 'health' | 'outings' | 'ai' | 'landmarks' | 'islamic' | 'sports';
+  category: 'health' | 'outings' | 'ai' | 'landmarks' | 'islamic' | 'sports' | 'business';
   icon: string;
   url: string;
   status: 'live' | 'coming_soon';
@@ -561,6 +561,52 @@ export const apps: App[] = [
     },
   },
 
+  {
+    id: 'store-management',
+    name: { ar: 'إدارة وتوجيه المحل', en: 'Store Management & Guidance' },
+    description: {
+      ar: 'تطبيق متكامل لإدارة المحلات - مخزون، مبيعات، حسابات، موردين، تقارير. يعمل بدون إنترنت',
+      en: 'Comprehensive store management app - inventory, sales, accounts, suppliers, reports. Works offline'
+    },
+    category: 'business',
+    icon: '🏪',
+    url: 'https://lulu-store-mgmt.vercel.app',
+    status: 'live',
+    fullDescription: {
+      ar: 'تطبيق "إدارة وتوجيه المحل" هو حل متكامل لإدارة محلك بكل احترافية. يجمع بين إدارة المخزون الكاملة مع تصنيفات وصور منتجات وألوان تنبيه فورية، وتسجيل المبيعات مع حساب الربح تلقائياً، والحسابات اليومية مع إيرادات ومصروفات متعددة، وإدارة الموردين والديون وفواتير الشراء. يعمل التطبيق بالكامل بدون إنترنت وكل البيانات محفوظة محلياً على جهازك. قابل للتثبيت كتطبيق أصلي على الموبايل. التحديثات تصل تلقائياً لكل المستخدمين.',
+      en: 'Store Management & Guidance app is a comprehensive solution for managing your store professionally. It combines complete inventory management with categories and product images, sales recording with automatic profit calculation, daily accounts with multiple revenues and expenses, and supplier management with debts and purchase invoices. The app works fully offline and all data is stored locally on your device. Installable as a native mobile app. Updates reach all users automatically.'
+    },
+    features: {
+      ar: [
+        'إدارة المخزون الكاملة مع تصنيفات وصور منتجات',
+        'تسجيل المبيعات مع حساب الربح تلقائياً',
+        'الحسابات اليومية وإدارة الإيرادات والمصروفات',
+        'إدارة الموردين والديون وكشف الحساب',
+        'فواتير الشراء وتحديث المخزون تلقائياً',
+        'تقارير ورسوم بيانية ذكية',
+        'سجل حركة المخزون مع إلغاء الحركات',
+        'تسوية الجرد وسجل التدقيق',
+        'تسجيل دخول بجوجل + قفل PIN',
+        'النسخ الاحتياطي JSON وتصدير CSV',
+        'الوضع الليلي Dark Mode',
+        'تحديثات تلقائية لكل المستخدمين'
+      ],
+      en: [
+        'Complete inventory management with categories and product images',
+        'Sales recording with automatic profit calculation',
+        'Daily accounts and revenue/expense management',
+        'Suppliers, debts, and account statement management',
+        'Purchase invoices with automatic inventory updates',
+        'Smart reports and charts',
+        'Inventory movement log with reversal capability',
+        'Stocktaking and audit log',
+        'Google login + PIN lock',
+        'JSON backup and CSV export',
+        'Dark Mode',
+        'Automatic updates for all users'
+      ]
+    },
+  },
 ];
 
 export const categories = [
@@ -570,6 +616,7 @@ export const categories = [
   { id: 'landmarks' as const, sectionId: 'section-landmarks' },
   { id: 'islamic' as const, sectionId: 'section-islamic' },
   { id: 'sports' as const, sectionId: 'section-sports' },
+  { id: 'business' as const, sectionId: 'section-business' },
 ];
 
 export function getAppsByCategory(category: App['category']): App[] {

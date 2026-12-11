@@ -58,6 +58,13 @@ const categoryAccentColors: Record<string, { border: string; glow: string; badge
     badgeText: '#ef4444',
     hoverBorder: 'rgba(239,68,68,0.3)',
   },
+  business: {
+    border: 'rgba(8,145,178,0.12)',
+    glow: '0 8px 32px rgba(8,145,178,0.06)',
+    badge: 'rgba(8,145,178,0.1)',
+    badgeText: '#0891b2',
+    hoverBorder: 'rgba(8,145,178,0.3)',
+  },
 };
 
 export default function AppCard({ app, index }: AppCardProps) {
@@ -71,8 +78,9 @@ export default function AppCard({ app, index }: AppCardProps) {
   const [heartAnimating, setHeartAnimating] = useState(false);
   const favorited = isFavorite(app.id);
 
-  // تحديد إذا كان الرابط داخلي (يبدأ بـ /)
+  // تحديد إذا كان الرابط داخلي (يبدأ بـ /) أو خارجي (يبدأ بـ http)
   const isInternalLink = app.url.startsWith('/');
+  const isExternalLink = app.url.startsWith('http');
 
   const handleVisitClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -81,15 +89,24 @@ export default function AppCard({ app, index }: AppCardProps) {
       window.location.href = app.url;
       return;
     }
+    // الروابط الخارجية (تطبيقات على project منفصل) تفتح بدون auth
+    if (isExternalLink) {
+      window.open(app.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
     if (!user) {
       setShowLogin(true);
     }
   };
 
   const handleCardClick = () => {
-    // الروابط الداخلية تنتقل مباشرة بدون modal وبدون auth
-    if (isInternalLink && isLive) {
-      window.location.href = app.url;
+    // الروابط الداخلية والخارجية تنتقل مباشرة بدون modal وبدون auth
+    if (isLive && (isInternalLink || isExternalLink)) {
+      if (isExternalLink) {
+        window.open(app.url, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = app.url;
+      }
       return;
     }
     setShowDetail(true);
@@ -191,9 +208,9 @@ export default function AppCard({ app, index }: AppCardProps) {
         <div>
           {isLive ? (
             <motion.a
-              href={isInternalLink ? app.url : (user ? app.url : '#')}
-              target={isInternalLink ? undefined : (user ? '_blank' : undefined)}
-              rel={isInternalLink ? undefined : (user ? 'noopener noreferrer' : undefined)}
+              href={isInternalLink || isExternalLink ? app.url : (user ? app.url : '#')}
+              target={isInternalLink ? undefined : '_blank'}
+              rel={isInternalLink ? undefined : 'noopener noreferrer'}
               onClick={handleVisitClick}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold no-underline transition-all duration-300 cursor-pointer"
               style={{
@@ -204,8 +221,8 @@ export default function AppCard({ app, index }: AppCardProps) {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
             >
-              {isInternalLink || user ? (locale === 'ar' ? 'تحميل' : 'Download') : (locale === 'ar' ? 'سجّل للوصول' : 'Sign in to access')}
-              {isInternalLink || user ? <Download className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+              {isInternalLink || isExternalLink || user ? (locale === 'ar' ? 'تحميل' : 'Download') : (locale === 'ar' ? 'سجّل للوصول' : 'Sign in to access')}
+              {isInternalLink || isExternalLink || user ? <Download className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
             </motion.a>
           ) : (
             <div
