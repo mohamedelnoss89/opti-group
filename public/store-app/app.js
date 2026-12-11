@@ -1442,6 +1442,17 @@ function initApp() {
   // نسخة الـ APK (غلاف أندرويد): بتفتح أحدث نسخة من الويب مباشرة → اعتبر التنزيل تم
   // أو لو شغال كتطبيق مثبت (PWA من الشاشة الرئيسية)
   if (isApkApp() || isStandalone()) localStorage.setItem('appDownloaded_v2', '1');
+  // عند أول فتح في standalone mode (تثبيت جديد للـ PWA):
+  // مسح currentUser و storeProfile من زيارة سابقة للموقع لإجبار تسجيل دخول جديد
+  // هذا يضمن أن المستخدم يجب أن يسجل دخول عند فتح التطبيق المثبّت لأول مرة
+  const _standalone = isApkApp() || isStandalone();
+  if (_standalone && localStorage.getItem('standaloneFirstLaunch_v1') !== '1') {
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('storeProfile');
+    localStorage.setItem('standaloneFirstLaunch_v1', '1');
+    currentUser = null;
+    storeProfile = null;
+  }
   // خطوة التنزيل الإجبارية: المستخدم ينزّل التطبيق أولاً
   // مفتاح جديد (appDownloaded_v2) عمداً — النسخ القديمة عمرها ما كتبته فالموبايل هيشوف صفحة التنزيل
   if (localStorage.getItem('appDownloaded_v2') !== '1') {
