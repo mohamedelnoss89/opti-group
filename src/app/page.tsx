@@ -178,8 +178,6 @@ export default function HomePage() {
               <span className="hover:text-section-islamic transition-colors cursor-pointer" onClick={() => handleNavigate('section-islamic')}>{t.islamicSection}</span>
               <span className="text-accent-silver/10">•</span>
               <span className="hover:text-section-sports transition-colors cursor-pointer" onClick={() => handleNavigate('section-sports')}>{t.sportsSection}</span>
-              <span className="text-accent-silver/10">•</span>
-              <span className="hover:text-section-business transition-colors cursor-pointer" onClick={() => handleNavigate('section-business')}>{t.businessSection}</span>
             </div>
 
             <div className={`flex flex-wrap justify-center gap-4 text-xs ${locale === 'ar' ? 'font-arabic' : ''}`}>

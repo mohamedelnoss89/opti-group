@@ -17,7 +17,6 @@ export const translations = {
     landmarksSection: 'قسم المعالم السياحية المصرية',
     islamicSection: 'قسم الإسلاميات',
     sportsSection: 'قسم الرياضة',
-    businessSection: 'قسم المال والتجارة',
     contactUs: 'اتصل بنا',
     
     // Hero
@@ -105,7 +104,6 @@ export const translations = {
     landmarksDesc: 'تطبيقات المعالم السياحية المصرية',
     islamicDesc: 'تطبيقات إسلامية للصلاة والقرآن والأذكار',
     sportsDesc: 'تطبيقات رياضية للمباريات والدوريات والملاعب',
-    businessDesc: 'تطبيقات إدارة المحلات والمشاريع التجارية',
     
     // Cookie consent
     cookieTitle: 'نستخدم ملفات تعريف الارتباط',
@@ -209,7 +207,6 @@ export const translations = {
     landmarksSection: 'Egyptian Landmarks Section',
     islamicSection: 'Islamic Section',
     sportsSection: 'Sports Section',
-    businessSection: 'Business & Commerce Section',
     contactUs: 'Contact Us',
     
     // Hero
@@ -297,7 +294,6 @@ export const translations = {
     landmarksDesc: 'Egyptian Landmarks & Tourism Apps',
     islamicDesc: 'Islamic Apps for Prayer, Quran & Azkar',
     sportsDesc: 'Sports Apps for Scores, Leagues & Facilities',
-    businessDesc: 'Store Management & Business Apps',
     
     // Cookie consent
     cookieTitle: 'We use cookies',

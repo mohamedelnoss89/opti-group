@@ -10,7 +10,6 @@ import {
   Landmark,
   Moon,
   Trophy,
-  Briefcase,
   Phone,
   X,
   LogIn,
@@ -36,7 +35,6 @@ const categoryIcons: Record<string, React.ReactNode> = {
   landmarks: <Landmark className="w-5 h-5" />,
   islamic: <Moon className="w-5 h-5" />,
   sports: <Trophy className="w-5 h-5" />,
-  business: <Briefcase className="w-5 h-5" />,
 };
 
 const categoryColors: Record<string, string> = {
@@ -46,7 +44,6 @@ const categoryColors: Record<string, string> = {
   landmarks: 'text-section-landmarks',
   islamic: 'text-section-islamic',
   sports: 'text-section-sports',
-  business: 'text-section-business',
 };
 
 const categoryBgColors: Record<string, string> = {
@@ -56,7 +53,6 @@ const categoryBgColors: Record<string, string> = {
   landmarks: 'bg-section-landmarks/10',
   islamic: 'bg-section-islamic/10',
   sports: 'bg-section-sports/10',
-  business: 'bg-section-business/10',
 };
 
 export default function SideMenu({ isOpen, onClose, onNavigate, onContactClick }: SideMenuProps) {
@@ -70,7 +66,6 @@ export default function SideMenu({ isOpen, onClose, onNavigate, onContactClick }
     { id: 'section-landmarks', category: 'landmarks' as const, label: t.landmarksSection },
     { id: 'section-islamic', category: 'islamic' as const, label: t.islamicSection },
     { id: 'section-sports', category: 'sports' as const, label: t.sportsSection },
-    { id: 'section-business', category: 'business' as const, label: t.businessSection },
   ];
 
   const handleNavigate = (sectionId: string) => {
