@@ -1,7 +1,7 @@
 // Service Worker - إدارة وتوجيه المحل
 // ملاحظة: أي تعديل على ملفات التطبيق يتطلب رفع رقم النسخة ده (v2 → v3 ...)
 // حتى تُمسح النسخة القديمة من كاش الأجهزة وتوصّل التحديثات
-const CACHE_NAME = 'store-mgmt-v6';
+const CACHE_NAME = 'store-mgmt-v7';
 const ASSETS = [
   './',
   './index.html',

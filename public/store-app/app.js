@@ -1301,6 +1301,12 @@ function renderReports() {
 
 // ===== النسخ الاحتياطي والتصدير =====
 function downloadFile(filename, content, type = 'text/plain') {
+  // نسخة الـ APK: حفظ الملف في مجلد التنزيلات عبر جسر الأندرويد
+  // (الـ Blob مش بينزل جوا WebView فبنبوت الجسر LuluAndroid.save)
+  if (window.LuluAndroid && window.LuluAndroid.save) {
+    window.LuluAndroid.save(filename, btoa(unescape(encodeURIComponent(String(content)))));
+    return;
+  }
   const blob = new Blob([content], { type: type + ';charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1422,14 +1428,20 @@ function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
+// كشف التشغيل من داخل تطبيق الأندرويد (الغلاف LuluStoreApp)
+function isApkApp() {
+  return /LuluStoreApp/i.test(navigator.userAgent);
+}
+
 // تحديد الشاشة الأولى المناسبة
 function initApp() {
   loadUserSession();
   // مسح المفتاح القديم عمداً: النسخ القديمة (1.2.0) كانت تكتب appInstalled=1
   // فكانت الأجهزة القديمة (خاصة الموبايل) بتتخطى صفحة التنزيل وبتفتح التطبيق مباشرة
   localStorage.removeItem('appInstalled');
-  // لو شغال كتطبيق مثبت (PWA من الشاشة الرئيسية) → اعتبر التنزيل تم
-  if (isStandalone()) localStorage.setItem('appDownloaded_v2', '1');
+  // نسخة الـ APK (غلاف أندرويد): بتفتح أحدث نسخة من الويب مباشرة → اعتبر التنزيل تم
+  // أو لو شغال كتطبيق مثبت (PWA من الشاشة الرئيسية)
+  if (isApkApp() || isStandalone()) localStorage.setItem('appDownloaded_v2', '1');
   // خطوة التنزيل الإجبارية: المستخدم ينزّل التطبيق أولاً
   // مفتاح جديد (appDownloaded_v2) عمداً — النسخ القديمة عمرها ما كتبته فالموبايل هيشوف صفحة التنزيل
   if (localStorage.getItem('appDownloaded_v2') !== '1') {
